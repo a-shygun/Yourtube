@@ -3,7 +3,6 @@ from .views import (
     VideoListView,
     CategoryVideosView,
     ChannelVideosView,
-    add_video_comment,
     set_video_status,
     toggle_video_favorite,
     delete_video,
@@ -12,6 +11,7 @@ from .views import (
     index_search_category,
     delete_user_category,
     remove_video_from_category,
+    set_media_path,
 )
 
 urlpatterns = [
@@ -26,5 +26,5 @@ urlpatterns = [
     path("video/<int:pk>/status/", set_video_status, name="video-status"),
     path("video/<int:pk>/favorite/", toggle_video_favorite, name="video-favorite"),
     path("video/<int:pk>/delete/", delete_video, name="video-delete"),
-    path("video/<int:pk>/comment/", add_video_comment, name="video-comment"),
+    path("settings/media-path/", set_media_path, name="media-path"),
 ]

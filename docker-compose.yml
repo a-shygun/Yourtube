@@ -1,0 +1,22 @@
+services:
+  yourtube:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-8081}:8081"
+    environment:
+      PORT: 8081
+      DJANGO_DEBUG: "false"
+      SECURE_SSL_REDIRECT: "false"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-replace-this-secret}
+      ALLOWED_HOSTS: "*"
+      DATABASE_PATH: /data/db.sqlite3
+      DATA_ROOT: /app/media
+      YOURTUBE_DEFAULT_MEDIA_PATH: /Users/ryan/Documents/GitHub/Yourtube/media
+      YOURTUBE_HOST_MEDIA_ROOT: /Users/ryan
+      YOURTUBE_HOST_MEDIA_CONTAINER_ROOT: /host-user
+      YOURTUBE_UPLOAD_ROOT: /data/uploads
+    volumes:
+      - /Users/ryan:/host-user:ro
+      - yourtube-data:/data
+volumes:
+  yourtube-data:

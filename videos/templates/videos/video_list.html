@@ -64,14 +64,14 @@
         <div class="border border-line bg-surface p-4"><p class="text-xs font-bold uppercase tracking-wider text-subtle">Watched</p><p class="mt-1 text-2xl font-bold">{{ category_stats.watched_count }}</p></div>
         <div class="border border-line bg-surface p-4"><p class="text-xs font-bold uppercase tracking-wider text-subtle">Hours watched</p><p class="mt-1 text-2xl font-bold" data-hours="{{ category_stats.watched_seconds|default:0 }}">{{ category_stats.watched_seconds|default:0 }}</p></div>
       </section>
-      {% if custom_category and user.is_authenticated %}
+      {% if custom_category %}
         <div class="mb-6 flex justify-end">
           <form method="post" action="{% url 'category-delete' listing_id %}" onsubmit="return confirm('Delete this category? Videos and files will remain in your library.');">{% csrf_token %}<button class="border border-red-800 px-3 py-2 text-sm font-semibold text-red-300 hover:bg-red-950" type="submit">Delete category</button></form>
         </div>
       {% endif %}
     {% endif %}
 
-    <section class="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <section class="video-grid grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
       {% for item in object_list %}
         <article class="min-w-0" data-video-card>
           <div class="group relative aspect-video overflow-hidden bg-surface-alt">
@@ -83,7 +83,6 @@
               {% endif %}
               <span class="video-duration-badge absolute bottom-2 left-2 bg-black/80 px-2 py-1 text-xs font-semibold" data-video-duration="{{ item.duration }}">{{ item.duration }}</span>
             </a>
-            {% if user.is_authenticated %}
               {% if custom_category %}
                 <form class="absolute bottom-2 left-2 z-10" method="post" action="{% url 'category-video-remove' listing_id item.id %}">{% csrf_token %}<button class="bg-black/75 px-2 py-1 text-xs font-bold text-white hover:bg-black" type="submit">Remove</button></form>
               {% endif %}
@@ -105,7 +104,6 @@
                 {% csrf_token %}
                 <button class="bg-red-700/90 px-2 py-1 text-xs font-bold text-white hover:bg-red-600" type="submit" aria-label="Delete {{ item.title }}">Delete</button>
               </form>
-            {% endif %}
           </div>
           <div class="pt-3">
             <h2 class="truncate text-sm font-semibold leading-snug"><a class="hover:text-accent-light" title="{{ item.title }}" href="{% url 'video-detail' item.id %}">{{ item.title }}</a></h2>

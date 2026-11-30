@@ -4,7 +4,6 @@
   {{ object.title }} · YourTube
 {% endblock %}
 {% block content %}
-  {% with comments_count=object.comment_set.count %}
   <div class="mx-auto w-full max-w-[96rem] px-4 py-8 sm:py-10">
     <article class="grid gap-6">
       <div class="min-w-0">
@@ -23,7 +22,6 @@
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
-              {% if user.is_authenticated %}
                 <div class="flex flex-wrap gap-2" data-detail-status-group>
                   <form data-status-form data-status-target="watched" method="post" action="{% url 'video-status' object.pk %}">
                     {% csrf_token %}<input type="hidden" name="status" value="{% if video_status == 'watched' %}none{% else %}watched{% endif %}" />
@@ -41,9 +39,6 @@
                     <span data-favorite-label>{% if video_favorite %}Favorited{% else %}Favorite{% endif %}</span>
                   </button>
                 </form>
-              {% else %}
-                <a class="border border-input-border px-4 py-2 text-sm hover:bg-surface-hover" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in to save watch status</a>
-              {% endif %}
             </div>
           </div>
           {% if object.description %}
@@ -57,7 +52,6 @@
             <h2 class="mb-4 text-xs font-bold tracking-[0.16em] text-subtle">VIDEO DETAILS</h2>
             <dl class="space-y-3 text-sm">
               <div class="flex justify-between gap-3"><dt class="text-subtle">Duration</dt><dd data-video-duration="{{ object.duration }}">{{ object.duration }} sec</dd></div>
-              <div class="flex justify-between gap-3"><dt class="text-subtle">Comments</dt><dd>{{ comments_count }}</dd></div>
               <div class="flex justify-between gap-3"><dt class="text-subtle">Resolution</dt><dd>{{ object.resolution }}</dd></div>
             </dl>
           </section>
@@ -68,61 +62,7 @@
             </div>
           </section>
         </aside>
-        <section class="mt-8 border-t border-line pt-7">
-          <div class="mb-5 flex items-end justify-between">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-[0.2em] text-accent">THE CONVERSATION</p><h2 class="mt-1 text-2xl font-bold">Comments</h2>
-            </div>
-            <span class="text-sm text-subtle">{{ comments_count }}</span>
-          </div>
-          {% if user.is_authenticated %}
-            <form class="mb-6 space-y-3" method="post" action="{% url 'video-comment' object.pk %}">
-              {% csrf_token %}
-              <textarea name="text" rows="3" placeholder="Write a comment..." class="w-full border border-input-border bg-surface px-3 py-2 text-sm" required></textarea>
-              <button class="border border-input-border px-4 py-2 text-sm font-semibold hover:bg-surface-hover" type="submit">Comment</button>
-            </form>
-          {% else %}
-            <p class="mb-6 text-sm text-muted">
-              <a class="text-accent-light hover:text-ink" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in</a> to leave a comment.
-            </p>
-          {% endif %}
-          {% if root_comments %}
-            <div class="space-y-5">
-              {% for comment in root_comments %}
-                <article>
-                  <div class="flex gap-3">
-                    {% include 'videos/avatar.html' with account=comment.author.account username=comment.author.username size='h-10 w-10' %}
-                    <div class="min-w-0 flex-1">
-                      <div class="flex flex-wrap items-baseline gap-x-3">
-                        <strong class="text-sm">{{ comment.author.username }}</strong><time class="text-xs text-subtle" datetime="{{ comment.timestamp|date:'c' }}">{{ comment.timestamp|date:'M j, Y' }}</time>
-                      </div>
-                      <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-soft">{{ comment.text }}</p><span class="mt-2 inline-block text-xs text-subtle">♥ {{ comment.like_count }}</span>
-                    </div>
-                  </div>
-                  {% if comment.reply_list %}
-                    <button class="ml-12 mt-3 text-sm font-semibold text-accent-light hover:text-ink" type="button" data-replies-toggle aria-controls="replies-{{ comment.pk }}" aria-expanded="false">View replies</button><div id="replies-{{ comment.pk }}" class="ml-8 mt-4 hidden space-y-4 border-l border-line pl-4 sm:ml-12 sm:pl-5" data-replies>
-                      {% for reply in comment.reply_list %}
-                        <div class="flex gap-3">
-                          {% include 'videos/avatar.html' with account=reply.author.account username=reply.author.username size='h-8 w-8' %}
-                          <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-baseline gap-x-3">
-                              <strong class="text-sm">{{ reply.author.username }}</strong><time class="text-xs text-subtle" datetime="{{ reply.timestamp|date:'c' }}">{{ reply.timestamp|date:'M j, Y' }}</time>
-                            </div>
-                            <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-soft">{{ reply.text }}</p><span class="mt-2 inline-block text-xs text-subtle">♥ {{ reply.like_count }}</span>
-                          </div>
-                        </div>
-                      {% endfor %}
-                    </div>
-                  {% endif %}
-                </article>
-              {% endfor %}
-            </div>
-          {% else %}
-            <div class="border border-line bg-surface px-5 py-8 text-center text-sm text-muted">No comments yet. Be the first to join the conversation.</div>
-          {% endif %}
-        </section>
       </div>
     </article>
   </div>
-  {% endwith %}
 {% endblock %}

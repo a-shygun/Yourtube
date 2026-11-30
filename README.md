@@ -25,13 +25,9 @@ python -m pip install -r requirements.txt
 ./bin/yourtube
 ```
 
-Open <http://127.0.0.1:8081/> on the computer running YourTube and register an account. To use YourTube from another device on the same Wi-Fi/LAN, open `http://<computer-LAN-IP>:8081/` on that device (for example, `http://192.168.1.20:8081/`). Find the computer's LAN IP in its network settings. Allow inbound connections to port 8081 in the computer's firewall if prompted. Set `YOURTUBE_PORT` to another available port when running multiple web sites, for example `YOURTUBE_PORT=8082 ./bin/yourtube`.
+Open <http://127.0.0.1:8081/> on the computer running YourTube. This is a private personal library with no user login or registration and listens only on the local computer. Set `YOURTUBE_PORT` to another available port when running multiple web sites, for example `YOURTUBE_PORT=8082 ./bin/yourtube`.
 
-YourTube uses the repository's `media/` folder by default. Add small demonstration videos there; an adjacent same-name image can be used as a thumbnail. To use another folder, set `DATA_ROOT` in `.env`. The launcher runs `sync_library` at startup to add new video files to the database. Django serves the app, static files, video media, and profile pictures directly. YourTube uses the browser’s native video controls.
-
-```env
-DATA_ROOT=/absolute/path/to/another/video/library
-```
+YourTube uses the repository's `media/` folder by default. Add video files there; an adjacent same-name image can be used as a thumbnail. To switch folders while the app is running, use the folder button beside the theme toggle. The selected folder is saved in the local database and scanned immediately. Django serves the app, static files, and video media directly. YourTube uses the browser’s native video controls.
 
 Set `YOURTUBE_PORT` before starting the launcher to change the port Django listens on.
 
@@ -58,13 +54,13 @@ Media folder/
 └── Another video.webm
 ```
 
-The default media directory is `media/`. Set `DATA_ROOT` in `.env` to use another existing folder. Run `python manage.py sync_library` to rescan after adding files; the local launcher runs this command automatically.
+The default media directory is `media/`. Use the folder button in the app to select another existing folder. Run `python manage.py sync_library` to rescan after adding files; the local launcher runs this command automatically.
 
 ![YourTube video detail page](docs/screenshots/video-detail.png)
 
 ## Local data and backups
 
-`db.sqlite3` contains local accounts, profiles, comments, and watch status. The media folder contains videos and optional thumbnails; it can be anywhere the computer running YourTube can read. Profile images are stored under `docs/account_images/` and excluded from Git. Back up the database, `docs/account_images/`, and the `DATA_ROOT` folder separately to preserve your data.
+`db.sqlite3` contains the video catalog, categories, preferences, and watch status. The media folder contains videos and optional thumbnails; it can be anywhere the computer running YourTube can read. Back up the database and selected media folder separately to preserve your library.
 
 ## Screenshots
 
@@ -73,3 +69,9 @@ The default media directory is `media/`. Set `DATA_ROOT` in `.env` to use anothe
 ## License
 
 No license has been selected yet. Ask the project owner before redistributing this code or adding a license.
+
+## Run with Docker
+
+Install Docker Desktop, then run `docker compose up --build`. Open <http://localhost:8081/>. Compose uses the repository's `media/` folder by default and mounts your home folder read-only so you can choose another folder from the app; the selected path is saved in the named database volume. In Docker, choose folders under `/Users/ryan`. Set a unique `DJANGO_SECRET_KEY` before exposing the app beyond your own machine.
+
+To run another independent instance, copy `docker-compose.example.yml` to a separate directory (or compose file), change its port and secret, and run `docker compose -p yourtube-two -f docker-compose.example.yml up --build`. Each project name gets a separate persistent data volume; use a different port for each instance.

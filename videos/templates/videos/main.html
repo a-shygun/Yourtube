@@ -32,8 +32,8 @@
       }
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="{% static 'videos/css/site.css' %}?v=profile-card-1" />
-    <script src="{% static 'videos/js/main.js' %}?v=21" defer></script>
+    <link rel="stylesheet" href="{% static 'videos/css/site.css' %}?v=personal-library-1" />
+    <script src="{% static 'videos/js/main.js' %}?v=personal-library-1" defer></script>
     <title>
       {% block title %}
         YourTube
@@ -53,34 +53,11 @@
               <path d="m16 16 4.5 4.5"></path>
             </svg>
           </button>
-          {% if user.is_authenticated %}
-            {% csrf_token %}
-            <button type="submit" name="index_category" value="1" formmethod="post" formaction="{% url 'category-index' %}" class="border border-l-0 border-input-border bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent">Index</button>
-          {% endif %}
+          {% csrf_token %}
+          <button type="submit" name="index_category" value="1" formmethod="post" formaction="{% url 'category-index' %}" class="border border-l-0 border-input-border bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent">Add category</button>
         </form>
-        <nav class="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-x-2.5 gap-y-2 text-xs font-bold uppercase tracking-wider text-muted sm:ml-0 sm:flex-nowrap sm:gap-3">
-          {% if user.is_authenticated %}
-            <div id="account-menu" class="relative normal-case tracking-normal">
-              <button id="account-menu-toggle" type="button" class="flex max-w-56 items-center gap-2 border border-line bg-surface px-2 py-1.5 text-sm font-semibold hover:bg-surface-hover" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu-panel">
-                {% include 'videos/avatar.html' with account=user.account username='' size='h-8 w-8' %}
-                <span class="truncate">{{ user.username }}</span>
-                <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
-                </svg>
-              </button>
-              <div id="account-menu-panel" class="absolute right-0 z-30 mt-2 w-52 border border-line p-2 text-sm shadow-xl" style="background-color: #121212" role="menu" aria-labelledby="account-menu-toggle" hidden>
-                <a class="block px-3 py-2" role="menuitem" href="{% url 'profile' %}">Profile</a>
-                <button id="theme-toggle" type="button" role="menuitemcheckbox" aria-checked="false" class="flex w-full items-center justify-between px-3 py-2 text-left">
-                  <span>Light mode</span>
-                  <span class="theme-switch" aria-hidden="true"><span class="theme-switch-knob"></span></span>
-                </button>
-                <form class="mt-1 border-t border-line pt-1" method="post" action="{% url 'logout' %}" role="presentation">
-                  {% csrf_token %}<button class="account-menu-logout block w-full px-3 py-2 text-left" role="menuitem" type="submit">Logout</button>
-                </form>
-              </div>
-            </div>
-          {% else %}
-            <button id="theme-toggle" type="button" class="inline-flex items-center justify-center border border-line p-1.5 text-muted hover:bg-surface-hover" aria-label="Toggle light mode" title="Toggle light mode" aria-pressed="false">
+        <nav class="ml-auto flex min-w-0 max-w-full items-center justify-end gap-2">
+            <button id="theme-toggle" type="button" class="icon-button" aria-label="Toggle light mode" title="Toggle light mode" aria-pressed="false">
               <svg class="h-5 w-5" data-theme-icon="light" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <circle cx="12" cy="12" r="4"></circle>
                 <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
@@ -89,10 +66,21 @@
                 <path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"></path>
               </svg>
             </button>
-            {% url 'login' as login_url %}
-            <a class="hover:text-ink" href="{{ login_url }}{% if request.resolver_match.url_name == 'login' %}{% if request.GET.next and request.GET.next|slice:":7" != '/login/' %}?next={{ request.GET.next|urlencode }}{% endif %}{% elif request.resolver_match.url_name != 'register' %}?next={{ request.get_full_path|urlencode }}{% endif %}">Log in</a>
-            <a class="hover:text-ink" href="{% url 'register' %}">Register</a>
-          {% endif %}
+            <button id="media-path-toggle" type="button" class="icon-button" aria-label="Change media folder" title="Change media folder" aria-haspopup="dialog" aria-controls="media-path-dialog">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 10h18"/></svg>
+            </button>
+            <dialog id="media-path-dialog" class="media-dialog" aria-labelledby="media-path-title">
+              <form id="media-path-form" method="post" action="{% url 'media-path' %}" class="media-dialog-card">
+                {% csrf_token %}
+                <p class="eyebrow">LIBRARY SETTINGS</p>
+                <h2 id="media-path-title">Media folder</h2>
+                <p class="media-dialog-copy">Choose the folder YourTube scans and plays from. The path is saved with this library.</p>
+                <label for="media-path-input">Folder path</label>
+                <input id="media-path-input" name="media_path" type="text" value="{{ media_path_label|default:'' }}" spellcheck="false" required />
+                <p id="media-path-message" class="media-path-message" role="status"></p>
+                <div class="media-dialog-actions"><button type="button" class="button-secondary" data-close-media-dialog>Cancel</button><button type="submit" class="button-primary">Save folder</button></div>
+              </form>
+            </dialog>
         </nav>
       </div>
     </header>
@@ -108,10 +96,5 @@
 
       {% endblock %}
     </main>
-    <footer class="border-t border-line text-sm text-subtle">
-      <div class="mx-auto flex w-full max-w-[96rem] justify-between px-4 py-5">
-        <span class="font-bold text-ink">YourTube</span><span>Ideas worth watching.</span>
-      </div>
-    </footer>
   </body>
 </html>

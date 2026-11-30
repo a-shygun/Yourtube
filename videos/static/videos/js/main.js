@@ -230,18 +230,6 @@ document.querySelectorAll("[data-expandable-text]").forEach((text) => {
   });
 });
 
-document.querySelectorAll("[data-replies-toggle]").forEach((toggle) => {
-  const replies = document.getElementById(toggle.getAttribute("aria-controls"));
-  if (!replies) return;
-
-  toggle.addEventListener("click", () => {
-    const expanded = toggle.getAttribute("aria-expanded") === "true";
-    replies.classList.toggle("hidden", expanded);
-    toggle.setAttribute("aria-expanded", String(!expanded));
-    toggle.textContent = expanded ? "View replies" : "Hide replies";
-  });
-});
-
 const themeToggle = document.querySelector("#theme-toggle");
 
 function setTheme(theme) {
@@ -278,32 +266,49 @@ if (themeToggle) {
   });
 }
 
-const accountMenu = document.querySelector("#account-menu");
-const accountMenuToggle = document.querySelector("#account-menu-toggle");
-const accountMenuPanel = document.querySelector("#account-menu-panel");
-
-if (accountMenu && accountMenuToggle && accountMenuPanel) {
-  const setAccountMenuOpen = (open) => {
-    accountMenuPanel.hidden = !open;
-    accountMenuToggle.setAttribute("aria-expanded", String(open));
-  };
-
-  accountMenuToggle.addEventListener("click", () => {
-    setAccountMenuOpen(accountMenuPanel.hidden);
-  });
-  document.addEventListener("click", (event) => {
-    if (!accountMenu.contains(event.target)) setAccountMenuOpen(false);
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !accountMenuPanel.hidden) {
-      setAccountMenuOpen(false);
-      accountMenuToggle.focus();
-    }
-  });
-}
+const mediaDialog = document.querySelector("#media-path-dialog");
+const mediaDialogToggle = document.querySelector("#media-path-toggle");
+const mediaPathForm = document.querySelector("#media-path-form");
+const mediaPathMessage = document.querySelector("#media-path-message");
+mediaDialogToggle?.addEventListener("click", () => mediaDialog?.showModal());
+document.querySelectorAll("[data-close-media-dialog]").forEach((button) => {
+  button.addEventListener("click", () => mediaDialog?.close());
+});
+mediaPathForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submit = mediaPathForm.querySelector("button[type='submit']");
+  if (submit) submit.disabled = true;
+  if (mediaPathMessage) mediaPathMessage.textContent = "Scanning this folder…";
+  try {
+    const result = await postForm(mediaPathForm);
+    if (mediaPathMessage) mediaPathMessage.textContent = `Saved ${result.media_path}. Refreshing your library…`;
+    window.location.reload();
+  } catch (error) {
+    if (mediaPathMessage) mediaPathMessage.textContent = error.message;
+    if (submit) submit.disabled = false;
+  }
+});
 
 const playbackVideo = document.querySelector("video");
 if (playbackVideo) {
+  const resumeAt = Number(playbackVideo.dataset.resumeSeconds || 0);
+  let restored = false;
+  const saveProgress = () => {
+    const endpoint = playbackVideo.dataset.progressUrl;
+    if (!endpoint || !Number.isFinite(playbackVideo.currentTime)) return;
+    const data = new FormData();
+    data.set("seconds", String(Math.floor(playbackVideo.currentTime)));
+    fetch(endpoint, { method: "POST", body: data, headers: { "X-CSRFToken": document.cookie.match(/csrftoken=([^;]+)/)?.[1] || "" }, keepalive: true });
+  };
+  playbackVideo.addEventListener("loadedmetadata", () => {
+    if (!restored && resumeAt > 0 && resumeAt < playbackVideo.duration - 5) playbackVideo.currentTime = resumeAt;
+    restored = true;
+  });
+  playbackVideo.addEventListener("timeupdate", () => {
+    if (Math.floor(playbackVideo.currentTime) % 15 === 0) saveProgress();
+  });
+  playbackVideo.addEventListener("pause", saveProgress);
+  playbackVideo.addEventListener("ended", saveProgress);
   document.addEventListener("keydown", (event) => {
     const target = event.target;
     const isTyping = target instanceof HTMLElement && (

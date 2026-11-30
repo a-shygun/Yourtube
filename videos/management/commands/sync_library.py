@@ -1,16 +1,11 @@
 import json
-import re
 from datetime import date, datetime, timezone as utc
 
-from django.conf import settings
-from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
-from django.utils import timezone
-from django.utils.dateparse import parse_datetime
 
-from accounts.models import Account
-from videos.models import Category, Channel, Comment, Video
+from videos.models import Category, Channel, Video
+from videos.media_paths import get_media_path
 
 
 VIDEO_EXTENSIONS = {".mp4", ".m4v", ".webm", ".mov", ".mkv", ".avi"}
@@ -19,9 +14,8 @@ INFO_KEYS = (
     "title", "thumbnail", "description", "duration", "view_count", "webpage_url",
     "comment_count", "like_count", "channel", "channel_follower_count",
     "channel_is_verified", "uploader_id", "uploader_url", "upload_date",
-    "resolution", "categories", "comments",
+    "resolution", "categories",
 )
-COMMENT_KEYS = ("id", "parent", "text", "like_count", "author", "author_thumbnail", "timestamp")
 
 
 def number(value):
@@ -49,10 +43,6 @@ def upload_day(info):
 
 def clean_info(raw):
     info = {key: raw.get(key) for key in INFO_KEYS}
-    info["comments"] = [
-        {key: item.get(key) for key in COMMENT_KEYS}
-        for item in raw.get("comments") or [] if isinstance(item, dict)
-    ]
     info["categories"] = [name for name in raw.get("categories") or [] if isinstance(name, str)]
     info["title"] = raw.get("title") or ""
     info["thumbnail"] = raw.get("thumbnail") or ""
@@ -62,7 +52,7 @@ def clean_info(raw):
     info["webpage_url"] = raw.get("webpage_url") or ""
     info["comment_count"] = number(raw.get("comment_count"))
     if info["comment_count"] is None:
-        info["comment_count"] = len(info["comments"])
+        info["comment_count"] = 0
     info["like_count"] = number(raw.get("like_count"))
     info["channel"] = raw.get("channel") or raw.get("uploader") or ""
     info["channel_follower_count"] = number(raw.get("channel_follower_count"))
@@ -74,28 +64,6 @@ def clean_info(raw):
     if not info["resolution"] and raw.get("width") and raw.get("height"):
         info["resolution"] = f"{raw['width']}x{raw['height']}"
     return info
-
-
-def username(value):
-    return re.sub(r"[^\w.@+-]", "_", str(value or "youtube-user"))[:150] or "youtube-user"
-
-
-def batches(items, size=500):
-    items = list(items)
-    for start in range(0, len(items), size):
-        yield items[start : start + size]
-
-
-def comment_time(value):
-    if isinstance(value, (int, float)) or str(value or "").isdigit():
-        try:
-            return datetime.fromtimestamp(float(value), utc.utc)
-        except (OverflowError, OSError, ValueError):
-            return timezone.now()
-    value = parse_datetime(str(value or ""))
-    if value is None:
-        return timezone.now()
-    return timezone.make_aware(value, utc.utc) if timezone.is_naive(value) else value
 
 
 def info_for(video, info_by_file, by_folder):
@@ -116,56 +84,14 @@ def thumbnail_for(video, info_file):
                     return path
 
 
-def load_users(infos):
-    names = {username(info["uploader_id"]) for _, info in infos if info.get("uploader_id")}
-    names.update(username(c.get("author")) for _, info in infos for c in info.get("comments", []))
-    names = sorted(names)
-    existing = set()
-    for group in batches(names):
-        existing.update(User.objects.filter(username__in=group).values_list("username", flat=True))
-    User.objects.bulk_create(
-        [User(username=name) for name in names if name not in existing],
-        ignore_conflicts=True, batch_size=500,
-    )
-    users = {}
-    for group in batches(names):
-        users.update({user.username: user for user in User.objects.filter(username__in=group)})
-    return users
-
-
-def sync_accounts(infos, users):
-    avatars = {
-        username(c.get("author")): c["author_thumbnail"]
-        for _, info in infos for c in info.get("comments", []) if c.get("author_thumbnail")
-    }
-    accounts = {}
-    for group in batches(user.pk for user in users.values()):
-        accounts.update({a.user_id: a for a in Account.objects.filter(user_id__in=group)})
-    Account.objects.bulk_create(
-        [Account(user=u, image_url=avatars.get(u.username)) for u in users.values() if u.pk not in accounts],
-        ignore_conflicts=True, batch_size=500,
-    )
-    names = {u.pk: u.username for u in users.values()}
-    changed = []
-    for account in accounts.values():
-        avatar = avatars.get(names[account.user_id])
-        if avatar and account.image_url != avatar:
-            account.image_url = avatar
-            changed.append(account)
-    Account.objects.bulk_update(changed, ("image_url",), batch_size=500)
-
-
-def get_channel(info, users, channels):
+def get_channel(info, channels):
     name = (info.get("channel") or "YourTube Library")[:200]
-    owner_name = username(info["uploader_id"]) if info.get("uploader_id") else None
-    key = owner_name or name
-    if key not in channels:
-        owner = users.get(owner_name) if owner_name else None
-        lookup = {"owner": owner} if owner else {"owner__isnull": True, "name": name}
-        channel, _ = Channel.objects.get_or_create(
-            **lookup,
-            defaults={"name": name, "follower_count": 0, "is_verified": False, "url": ""},
-        )
+    if name not in channels:
+        channel = Channel.objects.filter(owner__isnull=True, name=name).first()
+        if channel is None:
+            channel = Channel.objects.create(
+                name=name, follower_count=0, is_verified=False, url=""
+            )
         channel.name = name
         if info.get("channel_follower_count") is not None:
             channel.follower_count = info["channel_follower_count"]
@@ -173,42 +99,16 @@ def get_channel(info, users, channels):
             channel.is_verified = info["channel_is_verified"] is True
         channel.url = info.get("uploader_url") or channel.url or ""
         channel.save()
-        channels[key] = channel
-    return channels[key]
-
-
-def sync_comments(video, comments, users):
-    rows = [Comment(
-        video=video, source_id=str(c["id"]), author=users[username(c.get("author"))],
-        text=c.get("text") or "", like_count=number(c.get("like_count")) or 0,
-        timestamp=comment_time(c.get("timestamp")),
-    ) for c in comments if c.get("id")]
-    if not rows:
-        return 0
-    Comment.objects.bulk_create(
-        rows, update_conflicts=True, unique_fields=("video", "source_id"),
-        update_fields=("author", "text", "like_count", "timestamp"), batch_size=500,
-    )
-    saved = {c.source_id: c for c in Comment.objects.filter(
-        video=video, source_id__in=[row.source_id for row in rows]
-    )}
-    parents = []
-    for data in comments:
-        comment = saved.get(str(data.get("id") or ""))
-        parent = saved.get(str(data.get("parent") or ""))
-        if comment and comment.parent_id != (parent.pk if parent else None):
-            comment.parent = parent
-            parents.append(comment)
-    Comment.objects.bulk_update(parents, ("parent",), batch_size=500)
-    return len(rows)
+        channels[name] = channel
+    return channels[name]
 
 
 class Command(BaseCommand):
-    help = "Sync videos and metadata from DATA_ROOT."
+    help = "Sync videos and metadata from the selected media folder."
 
     @transaction.atomic
     def handle(self, *args, **options):
-        root = settings.DATA_ROOT
+        root = get_media_path()
         if not root.is_dir():
             raise CommandError(f"Media folder not found: {root}")
 
@@ -218,8 +118,6 @@ class Command(BaseCommand):
                 raw = json.loads(path.read_text(encoding="utf-8"))
                 if isinstance(raw, dict):
                     info = clean_info(raw)
-                    if info != raw:
-                        path.write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
                     info_by_file[path] = info
             except (OSError, json.JSONDecodeError) as error:
                 raise CommandError(f"Could not sync {path}: {error}") from error
@@ -229,14 +127,13 @@ class Command(BaseCommand):
         for path in info_by_file:
             by_folder.setdefault(path.parent, []).append(path)
         infos = [info_for(path, info_by_file, by_folder) for path in videos]
-        users = load_users(infos)
-        sync_accounts(infos, users)
-
         channels, categories = {}, {}
-        added = comments_synced = 0
+        added = 0
+        seen_video_paths = []
         for path, (info_file, info) in zip(videos, infos):
             rel = path.relative_to(root).as_posix()
-            channel = get_channel(info, users, channels)
+            seen_video_paths.append(rel)
+            channel = get_channel(info, channels)
             video = Video.objects.filter(video_loc=rel).first()
             if video is None and info.get("webpage_url"):
                 video = Video.objects.filter(video_url=info["webpage_url"]).first()
@@ -270,10 +167,13 @@ class Command(BaseCommand):
                     categories[name], _ = Category.objects.get_or_create(name=name[:100])
                 linked.append(categories[name])
             video.categories.set(linked)
-            comments_synced += sync_comments(video, info.get("comments", []), users)
             added += created
 
+        if seen_video_paths:
+            Video.objects.exclude(video_loc__in=seen_video_paths).delete()
+        else:
+            Video.objects.all().delete()
+
         self.stdout.write(
-            f"Cleaned {len(info_by_file)} info files; added {added} videos; "
-            f"synced {comments_synced} comments from {root}."
+            f"Scanned {len(info_by_file)} metadata files; added {added} videos from {root}."
         )

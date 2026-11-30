@@ -80,3 +80,24 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"{self.author.username}: {self.text[:40]}"
+
+
+class PlaybackProgress(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    video = models.ForeignKey(Video, on_delete=models.CASCADE)
+    seconds = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("user", "video"), name="unique_user_video_progress")]
+
+
+class AppPreference(models.Model):
+    media_path = models.CharField(max_length=1000, blank=True)
+
+    class Meta:
+        verbose_name = "app preference"
+        verbose_name_plural = "app preferences"
+
+    def __str__(self):
+        return "YourTube preferences"

@@ -23,7 +23,6 @@ from django.views.static import serve
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('videos.urls')),
-    path('', include('accounts.urls')),
     path(
         f"{settings.STATIC_URL.lstrip('/')}<path:path>",
         serve,

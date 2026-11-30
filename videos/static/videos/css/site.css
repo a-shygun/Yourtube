@@ -1,42 +1,65 @@
 :root {
   color-scheme: dark;
-  --paper: #101112;
-  --surface: #151618;
-  --surface-alt: #191a1d;
-  --surface-hover: #24262a;
-  --line: #303236;
-  --ink: #f2f2f3;
-  --muted: #a1a2a6;
-  --subtle: #85878d;
-  --soft: #c7c8cb;
-  --accent: #4d7dff;
-  --accent-hover: #3d6de9;
-  --accent-light: #7da0ff;
-  --input-border: #37393e;
-  --focus: #8caaff;
-  --hover-accent: #f0442e;
+  --paper: #0d1119;
+  --surface: #141a25;
+  --surface-alt: #1a2230;
+  --surface-hover: #222d3e;
+  --line: #293549;
+  --ink: #eef3fb;
+  --muted: #a0aec2;
+  --subtle: #74839a;
+  --soft: #c5d0df;
+  --accent: #6c8cff;
+  --accent-hover: #829dff;
+  --accent-light: #9bb0ff;
+  --input-border: #344258;
+  --focus: #91a7ff;
+  --hover-accent: #91a7ff;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --paper: #fff;
-  --surface: #fff;
-  --surface-alt: #f1f2f4;
-  --surface-hover: #e7e8eb;
-  --line: #b8bbc1;
-  --ink: #17181a;
-  --muted: #64666b;
-  --subtle: #73757a;
-  --soft: #37393e;
-  --accent: #315fda;
-  --accent-hover: #254dbc;
-  --accent-light: #315fda;
-  --input-border: #aeb2b9;
-  --focus: #315fda;
+  --paper: #f2f5fa;
+  --surface: #ffffff;
+  --surface-alt: #e9eef6;
+  --surface-hover: #dfe7f2;
+  --line: #d5deea;
+  --ink: #172235;
+  --muted: #52627a;
+  --subtle: #718098;
+  --soft: #34445d;
+  --accent: #466be0;
+  --accent-hover: #3658c4;
+  --accent-light: #466be0;
+  --input-border: #c4cfde;
+  --focus: #466be0;
 }
 
-.site-header { background-color: var(--paper); }
-.category-chip { background-color: var(--accent); color: #fff; }
+.site-header { background-color: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(18px); }
+.category-chip { background-color: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--accent-light); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 999px; }
+
+body { background-image: radial-gradient(ellipse at 50% -24rem, color-mix(in srgb, var(--accent) 14%, transparent), transparent 68%); }
+input, select, textarea, button, .bg-surface, .bg-surface-alt { border-radius: .7rem; }
+img { border-radius: .65rem; }
+.video-grid article { animation: card-enter 420ms both; }
+.video-grid article > div:first-child { border-radius: .9rem; box-shadow: 0 16px 34px rgb(0 0 0 / .18); }
+.video-grid article h2 { font-size: .95rem; }
+.icon-button { display: inline-flex; width: 2.65rem; height: 2.65rem; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); color: var(--muted); }
+.icon-button:hover { color: var(--ink); background: var(--surface-hover); }
+.media-dialog { width: min(92vw, 34rem); max-width: none; border: 0; padding: 0; background: transparent; color: var(--ink); }
+.media-dialog::backdrop { background: rgb(3 8 16 / .68); backdrop-filter: blur(5px); }
+.media-dialog-card { display: grid; gap: .85rem; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--surface); padding: 1.5rem; box-shadow: 0 28px 90px rgb(0 0 0 / .36); }
+.media-dialog-card h2 { margin: -.55rem 0 0; font-size: 1.45rem; font-weight: 750; letter-spacing: -.03em; }
+.media-dialog-card label { margin-top: .4rem; color: var(--soft); font-size: .85rem; font-weight: 650; }
+.media-dialog-card input { width: 100%; border: 1px solid var(--input-border); background: var(--surface-alt); padding: .85rem 1rem; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+.eyebrow { color: var(--accent-light); font-size: .68rem; font-weight: 800; letter-spacing: .16em; }
+.media-dialog-copy, .media-path-message { color: var(--muted); font-size: .875rem; line-height: 1.55; }
+.media-path-message { min-height: 1.2rem; }
+.media-dialog-actions { display: flex; justify-content: flex-end; gap: .6rem; }
+.button-primary, .button-secondary { border: 1px solid var(--line); padding: .7rem 1rem; font-size: .88rem; font-weight: 700; }
+.button-primary { border-color: var(--accent); background: var(--accent); color: white; }
+.button-secondary { background: var(--surface-alt); color: var(--ink); }
+@keyframes card-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 .profile-page {
   width: min(100% - 2rem, 72rem);
@@ -114,11 +137,7 @@
   .profile-username { font-size: 1.5rem; }
 }
 
-a:hover,
-button:hover {
-  color: var(--hover-accent) !important;
-  border-color: var(--hover-accent) !important;
-}
+a:hover { color: var(--accent-light); }
 
 input:hover,
 input:focus,
@@ -126,10 +145,9 @@ select:hover,
 select:focus,
 textarea:hover,
 textarea:focus {
-  color: var(--hover-accent) !important;
-  border-color: var(--hover-accent) !important;
+  border-color: var(--focus) !important;
   outline: none !important;
-  box-shadow: none !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent) !important;
 }
 
 img[alt$=' profile'],
@@ -175,15 +193,23 @@ a:hover .video-duration-badge { color: #fff !important; }
 :root[data-theme='light'] .theme-switch { background: var(--accent); }
 :root[data-theme='light'] .theme-switch-knob { transform: translateX(16px); }
 
-#account-menu-panel a,
-#account-menu-panel button:not(.account-menu-logout) { color: #fff; }
-
-#account-menu-panel a:hover,
-#account-menu-panel button:not(.account-menu-logout):hover {
-  background: #292929;
-  color: #fff !important;
+#video-card {
+  transition: transform 180ms ease, border-color 180ms ease;
 }
 
-#account-menu-panel .account-menu-logout,
-#account-menu-panel .account-menu-logout:hover { color: #ff5757 !important; }
-#account-menu-panel .account-menu-logout:hover { background: #292929; }
+[data-video-card] img {
+  transition: transform 260ms ease, filter 260ms ease;
+}
+
+[data-video-card]:hover img {
+  transform: scale(1.035);
+  filter: saturate(1.08);
+}
+
+button, a, select { transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease; }
+
+video { background: #08090b; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

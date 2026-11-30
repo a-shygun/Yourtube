@@ -9,6 +9,8 @@ load_dotenv(BASE_DIR / ".env")
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "true").strip().lower() in {"1", "true", "yes", "on"}
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "yourtube-local-development-key")
+if not DEBUG and SECRET_KEY == "yourtube-local-development-key":
+    raise RuntimeError("Set DJANGO_SECRET_KEY when DJANGO_DEBUG is false")
 default_allowed_hosts = "*" if DEBUG else "localhost,127.0.0.1"
 ALLOWED_HOSTS = [
     host.strip()
@@ -21,7 +23,9 @@ CSRF_TRUSTED_ORIGINS = [
     f"http://127.0.0.1:{HTTP_PORT}",
     *[origin.strip() for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()],
 ]
-SECURE_SSL_REDIRECT = not DEBUG
+SECURE_SSL_REDIRECT = os.environ.get(
+    "SECURE_SSL_REDIRECT", str(not DEBUG)
+).strip().lower() in {"1", "true", "yes", "on"}
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 INSTALLED_APPS = [
@@ -77,7 +81,7 @@ WSGI_APPLICATION = 'yourtube.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / "db.sqlite3",
+        'NAME': Path(os.environ.get("DATABASE_PATH", BASE_DIR / "db.sqlite3")).expanduser(),
         'OPTIONS': {
             'timeout': 30,
             'init_command': 'PRAGMA journal_mode=WAL',
@@ -101,6 +105,11 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "var" / "staticfiles"
 DATA_ROOT = Path(os.environ.get("DATA_ROOT", BASE_DIR / "media")).expanduser().resolve()
+DEFAULT_MEDIA_PATH = Path(
+    os.environ.get("YOURTUBE_DEFAULT_MEDIA_PATH", BASE_DIR / "media")
+).expanduser()
+HOST_MEDIA_ROOT = os.environ.get("YOURTUBE_HOST_MEDIA_ROOT", "").strip() or None
+HOST_MEDIA_CONTAINER_ROOT = os.environ.get("YOURTUBE_HOST_MEDIA_CONTAINER_ROOT", "/host-user")
 if not DEBUG:
     STORAGES = {
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
